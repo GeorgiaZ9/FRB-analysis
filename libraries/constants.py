@@ -2,7 +2,6 @@ from astropy.cosmology import Planck18
 from astropy.constants import c, G, m_p
 from astropy import units as u
 
-import FRBs_library
 
 # Unit transforms
 pc = u.pc.to(u.cm)           # pc  = 3.085677581491367e+18 cm

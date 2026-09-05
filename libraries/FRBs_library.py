@@ -106,6 +106,18 @@ class FRBs_library:
         mean = constant_LSS* result/constants.pc
         return mean
     
+    def DM_LSS_th(self, z, H0,  Omega_m):
+        """
+        Calculates a gaussian using the theoretical DM_LSS(Z) function as the mean,
+        and a linear interpolation for sigma, calculated from the values:
+        σ(z=0) = 40 pc / cm^3 and σ(z=1) = 180 pc / cm^3
+        """
+
+        mean = self.DM_LSS_mean(z, H0,  Omega_m)
+        sigma = 140*z + 40 # pc / cm^3
+
+        return np.random.normal(mean, sigma)
+    
     def DM_host_mean(self, z):
         """
         Calculates the mean Dispersion Measure (DM) contribution from the host galaxy. It depends only on
@@ -123,6 +135,17 @@ class FRBs_library:
         """
 
         return 100.0 / (1.0 + z)
+
+    def DM_host_th(self, z):
+        """
+        Returns a gaussian using a mean somewhat similar to our milky way,
+        and a standard deviation σ = 50/(1 + z)
+        """
+
+        mean = self.DM_host_mean(z) # pc / cm^3
+        sigma = 50/(1 + z) # pc / cm^3
+
+        return np.random.normal(mean, sigma)
     
     def log_likelihood(self, z, DM_obs, H0, Omega_m):
     

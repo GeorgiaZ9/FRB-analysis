@@ -2,17 +2,72 @@ import numpy as np
 from astropy.cosmology import FlatLambdaCDM
 from scipy import interpolate
 
-from . import constants
+from . import constants, FRBs_library
 
 class FRB_Gal_correlation:
 
     def __init__(self):
+        self.FRB = FRBs_library.FRBs_library()
         pass
-
+        
     def n_z(self, z, a):
         return 0.5 * a**3 * z**2 * np.exp(-a * z)
 
-    def generate_populations(self, parents, MEAN_GALAXIES, SIGMA_CLUSTER):
+    def construct_halo(self, L, N_halo):
+        """
+        Construct a halo as a uniform distribution of (x,y) points in a square box of length L.
+        A fixed random seed is used for the generation of points.
+
+        Parameters
+        ----------
+        L : float
+            Side length of the square region in which the halo is
+            constructed.
+
+        N_halo : int
+            Number of points used to represent the halo.
+
+        Returns
+        -------
+        numpy.ndarray
+            Array of shape (N_halo, 2) containing the x and y
+            coordinates of the halo points.
+        """
+
+        rng = np.random.default_rng(12345)
+
+        parent_x = rng.uniform(0, L, N_halo)
+        parent_y = rng.uniform(0, L, N_halo)
+
+        parents = np.column_stack([parent_x, parent_y])
+        return parents
+
+    def generate_populations(self, parents, mean, sigma):
+
+        """
+        Generate a population (e.g. FRB or galaxy population) in a set of parent halo positions.
+
+        Parameters
+        ----------
+
+        parents : numpy.ndarray
+        Array of shape (N_halo, 2) containing the x and y
+        coordinates of the parent halos.
+
+        mean : float
+        Mean number of objects (e.g. FRBs, galaxies) generated around each parent halo.
+
+        sigma : float
+        Standard deviation of the Gaussian spatial distribution
+        of objects around each parent halo. This determines the
+        characteristic size of each galaxy cluster.
+
+        Return
+        ------
+        numpy.ndarray
+        Array of shape (N_galaxies, 2) containing the x and y
+        coordinates of all generated objects. For this, a Poisson distribution is used.
+        """
 
         rng = np.random.default_rng(12345)
 
@@ -21,10 +76,10 @@ class FRB_Gal_correlation:
 
         for x0, y0 in parents:
 
-            n = rng.poisson(MEAN_GALAXIES)
+            n = rng.poisson(mean)
 
-            x = x0 + rng.normal(0, SIGMA_CLUSTER, n)
-            y = y0 + rng.normal(0, SIGMA_CLUSTER, n)
+            x = x0 + rng.normal(0, sigma, n)
+            y = y0 + rng.normal(0, sigma, n)
 
             point_x.append(x)
             point_y.append(y)
@@ -52,7 +107,7 @@ class FRB_Gal_correlation:
         # Extrapolate C_ll
         f = interpolate.interp1d(np.log10(k), np.log10(Pk), kind='linear', fill_value='extrapolate')
     
-        pref = (self.E(z, Omega_m)/constants.c) * self.n_z(z, a_FRB) * self.n_z(z, a_g) / chi**2
+        pref = (self.FRB.E(z, Omega_m)/constants.c) * self.n_z(z, a_FRB) * self.n_z(z, a_g) / chi**2
         
     
         C_ell = np.zeros(len(l))
