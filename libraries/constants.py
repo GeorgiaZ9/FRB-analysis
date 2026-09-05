@@ -1,13 +1,6 @@
-import numpy as np
-import matplotlib
-import scipy.integrate as scp
-from scipy import optimize as opt 
 from astropy.cosmology import Planck18
-from astropy.cosmology import FlatLambdaCDM
 from astropy.constants import c, G, m_p
 from astropy import units as u
-import emcee
-from scipy import interpolate
 
 import FRBs_library
 

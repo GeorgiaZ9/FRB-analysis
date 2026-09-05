@@ -1,13 +1,6 @@
 import numpy as np
-import matplotlib
 import scipy.integrate as scp
-from scipy import optimize as opt 
-from astropy.cosmology import Planck18
-from astropy.cosmology import FlatLambdaCDM
-from astropy.constants import c, G, m_p
-from astropy import units as u
-import emcee
-from scipy import interpolate
+from scipy import optimize as opt
 
 from . import constants
 
@@ -57,7 +50,20 @@ class FRBs_library:
     
     def E(self, z, Omega_m):
         """
-        Calculates the Hubble parameter E(z) = H(z)/H0 [dimensionless].
+        Calculates the Hubble parameter E(z) = H(z)/H0 [dimensionless] for a flat ΛCDM 
+        cosmology without radiation.
+
+        Parameters
+        ----------
+        z       : float
+                  redshift
+        Omega_m : dimensionless matter density
+        
+        Returns
+        -------
+        float or numpy.ndarray
+        Dimensionless Hubble parameter E(z).
+
         """
         
         return np.sqrt(Omega_m * (1 + z)**3 + (1 - Omega_m))
@@ -66,43 +72,58 @@ class FRBs_library:
         return (1 + z) / self.E(z, Omega_m)
     
     def DM_LSS_mean(self, z, H0,  Omega_m):
+        """
+        Calculates the mean Dispersion Measure (DM) contribution from the Large-Scale Structure. 
+        
+        H0 and Omega_m are treated as dynamical parameters because
+        they are varied during the cosmological inference.
+
+        Parameters
+        ----------
+        z : float
+        Source redshift.
+
+        H0 : float
+            Hubble constant at z = 0, in units of km s^-1 Mpc^-1.
+
+        Omega_m : float
+            Present-day matter density parameter, Ω_m. Dimensionless.
+
+        Returns
+        -------
+        float
+        Mean LSS dispersion measure to redshift z, in pc cm^-3.
+        """
+
         H0_cgs = H0 * 1e5 / constants.Mpc
         h = H0 / 100.0
         Omega_b = 0.02237 / h**2
 
         # We need to infer H0 and Omega_b
-        self.constant_LSS  = (3* constants.c* Omega_b* H0_cgs* constants.chi_e) / (8*np.pi*constants.G*constants.mp)
+        constant_LSS  = (3* constants.c* Omega_b* H0_cgs* constants.chi_e) / (8*np.pi*constants.G*constants.mp)
         result, _ = scp.quad(self.integrand_LSS, 0, z,  args=(Omega_m,))
 
-        mean = self.constant_LSS* result/constants.pc
+        mean = constant_LSS* result/constants.pc
         return mean
-
-    def DM_LSS_th(self, z, H0,  Omega_m):
-        """
-        Calculates a gaussian using the theoretical DM_LSS(Z) function as the mean,
-        and a linear interpolation for sigma, calculated from the values:
-        σ(z=0) = 40 pc / cm^3 and σ(z=1) = 180 pc / cm^3
-        """
-
-        mean = self.DM_LSS_mean(z, H0,  Omega_m)
-        sigma = 140*z + 40 # pc / cm^3
-
-        return np.random.normal(mean, sigma)
     
     def DM_host_mean(self, z):
+        """
+        Calculates the mean Dispersion Measure (DM) contribution from the host galaxy. It depends only on
+        the redshift of the host galaxy.
+
+        Parameters
+        ----------
+        z : float
+        Source redshift.
+
+        Returns
+        -------
+        float
+        Mean LSS dispersion measure to redshift z, in pc cm^-3.
+        """
+
         return 100.0 / (1.0 + z)
     
-    def DM_host_th(self, z):
-        """
-        Returns a gaussian using a mean somewhat similar to our milky way,
-        and a standard deviation σ = 50/(1 + z)
-        """
-
-        mean = self.DM_host_mean(z) # pc / cm^3
-        sigma = 50/(1 + z) # pc / cm^3
-
-        return np.random.normal(mean, sigma)
-
     def log_likelihood(self, z, DM_obs, H0, Omega_m):
     
         mean   = self.DM_host_mean(z) + self.DM_LSS_mean(z, H0, Omega_m)
@@ -114,12 +135,71 @@ class FRBs_library:
                 for z_i, dm_i in zip(z_arr, DM_arr))
     
     def log_prior(self, theta):
+        """
+        Estimation of the logarithm of the prior probability for the cosmological variables 
+        used in bayesian inference H0 and Omega_m.
+
+        Prameters
+        ----------
+        theta : array-like
+            Parameter vector containing:
+
+            H0 : float
+                Hubble constant at z = 0, in units of km s^-1 Mpc^-1.
+
+            Omega_m : float
+                Present-day dimensionless matter density parameter.
+
+        Returns
+        -------
+        float
+        Logarithm of the prior probability. Returns 0.0 if 40 < H0 < 100 and 0.1 < Omega_m < 0.9, 
+        or else it returns 0.0.
+        """
         H0, Omega_m = theta
         if not (40 < H0 < 100):       return -np.inf  # impossible
         if not (0.1 < Omega_m < 0.9): return -np.inf  # impossible
         return 0.0
     
     def log_prob(self, theta, z_arr, DM_obs_arr):
+        """
+        Estimation of the posterior of the cosmological parameters given the observed 
+        FRB dispersion measures. 
+
+        The posterior is given by:
+
+        log P(theta | data) = log P(theta) + log L(data | theta)
+
+        Where the log-likelihood is calculated as:
+
+        log L = -1/2 * sum_i [
+            (DM_obs_i - DM_th_i)^2 / sigma_i^2
+            + log(2*pi*sigma_i^2)
+        ]
+        
+        Prameters
+        ----------
+        theta : array-like
+            Parameter vector containing:
+        
+            H0 : float
+                Hubble constant at z = 0, in units of km s^-1 Mpc^-1.
+        
+            Omega_m : float
+                Present-day dimensionless matter density parameter.
+            
+        z_arr : array-like
+        Array of FRB source redshifts.
+
+        DM_obs_arr : array-like
+        Array of observed dispersion measures in pc cm^-3.
+        
+        Returns
+        -------
+        float
+        Logarithm of the posterior probability . Returns -inf if the parameters lie 
+        outside the allowed prior ranges.
+        """
         H0, Omega_m = theta
 
         lp = self.log_prior(theta)
@@ -128,45 +208,4 @@ class FRBs_library:
 
         return lp + self.total_log_likelihood(z_arr, DM_obs_arr, H0, Omega_m)
 
-
-    def n_z(self, z, a):
-        return 0.5 * a**3 * z**2 * np.exp(-a * z)
-
-    def C_ll(self, z_l, z_h, a_FRB, a_g, k, Pk, l_max, N):
-        """
-        Calculate angular power spectrum
-
-        From txt:
-        k = Pk[:, 0]
-        Pk = Pk[:, 1]
-        """
-        Omega_m = constants.Omega_m
-        cosmo = FlatLambdaCDM(H0=constants.H0, Om0=Omega_m)
-        
-        z = np.linspace(z_l, z_h, 1000)
-        l = np.linspace(0, l_max, N)
-        chi = cosmo.comoving_distance(z).value
-
-        # Extrapolate C_ll
-        f = interpolate.interp1d(np.log10(k), np.log10(Pk), kind='linear', fill_value='extrapolate')
-
-        pref = (self.E(z, Omega_m)/constants.c) * self.n_z(z, a_FRB) * self.n_z(z, a_g) / chi**2
-        
-
-        C_ell = np.zeros(len(l))
-        C_ell[0] = 0
-        C_ell[1] = 0
-
-        for i, ell in enumerate(l):
-            
-            k = ell/chi 
-            
-            Pk2 = 10**f(np.log10(k))
-            integr = pref*Pk2
-
-            C_ell[i] = np.trapezoid(integr, z)
-
-        return ell, C_ell
-
-
-        
+    
