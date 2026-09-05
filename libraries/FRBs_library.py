@@ -9,38 +9,11 @@ from astropy import units as u
 import emcee
 from scipy import interpolate
 
-
-class FRB_constants:
-    def __init__(self):
-        """
-        Includes constants used in cgs system.
-        """
-
-        # Unit transforms
-        self.pc = u.pc.to(u.cm)       # pc  = 3.085677581491367e+18 cm
-        self.Mpc = u.Mpc.to(u.cm)     # Mpc = 3.085677581491367e+24 cm
-
-        # Fixed Parameters
-        self.H0 = Planck18.H0.value          # 67.66 km / (Mpc s)
-        self.H0_cgs = self.H0 * 1e5 / self.Mpc    # s^-1
-
-        self.Omega_m = Planck18.Om0    # 0.30966
-        self.Omega_L = Planck18.Ode0   # 0.6888463055445441
-        self.f_IGM = 0.84              # fraction of electrons in IGM
-
-        h = self.H0 / 100.0
-        self.Omega_b = 0.02237 / h**2
-
-        self.G = G.cgs.value                 # 6.674299999999999e-08 cm3 / (g s2)
-        self.c = c.to('cm/s').value          # 2.99792458e10 cm/s 
-        self.mp = m_p.cgs.value              # 1.67262192369e-24 g
-        self.chi_e = 0.88              # value from paper
-
+from . import constants
 
 class FRBs_library:
     def __init__(self):
-        
-        self.constants = FRB_constants()
+        pass
     
     def F(self, z, a=7.0):
         return 1 - np.exp(-a*z)*(1 + a*z + (a*z)**2/2)
@@ -93,15 +66,15 @@ class FRBs_library:
         return (1 + z) / self.E(z, Omega_m)
     
     def DM_LSS_mean(self, z, H0,  Omega_m):
-        H0_cgs = H0 * 1e5 / self.constants.Mpc
+        H0_cgs = H0 * 1e5 / constants.Mpc
         h = H0 / 100.0
         Omega_b = 0.02237 / h**2
 
         # We need to infer H0 and Omega_b
-        self.constant_LSS  = (3* self.constants.c* Omega_b* H0_cgs* self.constants.chi_e) / (8*np.pi*self.constants.G*self.constants.mp)
+        self.constant_LSS  = (3* constants.c* Omega_b* H0_cgs* constants.chi_e) / (8*np.pi*constants.G*constants.mp)
         result, _ = scp.quad(self.integrand_LSS, 0, z,  args=(Omega_m,))
 
-        mean = self.constant_LSS* result/self.constants.pc
+        mean = self.constant_LSS* result/constants.pc
         return mean
 
     def DM_LSS_th(self, z, H0,  Omega_m):
@@ -167,8 +140,8 @@ class FRBs_library:
         k = Pk[:, 0]
         Pk = Pk[:, 1]
         """
-        Omega_m = self.constants.Omega_m
-        cosmo = FlatLambdaCDM(H0=self.constants.H0, Om0=Omega_m)
+        Omega_m = constants.Omega_m
+        cosmo = FlatLambdaCDM(H0=constants.H0, Om0=Omega_m)
         
         z = np.linspace(z_l, z_h, 1000)
         l = np.linspace(0, l_max, N)
@@ -177,7 +150,7 @@ class FRBs_library:
         # Extrapolate C_ll
         f = interpolate.interp1d(np.log10(k), np.log10(Pk), kind='linear', fill_value='extrapolate')
 
-        pref = (self.E(z, Omega_m)/self.constants.c) * self.n_z(z, a_FRB) * self.n_z(z, a_g) / chi**2
+        pref = (self.E(z, Omega_m)/constants.c) * self.n_z(z, a_FRB) * self.n_z(z, a_g) / chi**2
         
 
         C_ell = np.zeros(len(l))
