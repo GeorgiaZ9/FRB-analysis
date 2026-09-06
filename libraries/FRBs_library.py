@@ -126,12 +126,12 @@ class FRBs_library:
         Parameters
         ----------
         z : float
-        Source redshift.
+            Source redshift.
 
         Returns
         -------
         float
-        Mean LSS dispersion measure to redshift z, in pc cm^-3.
+            Mean LSS dispersion measure to redshift z, in pc cm^-3.
         """
 
         return 100.0 / (1.0 + z)
@@ -212,10 +212,10 @@ class FRBs_library:
                 Present-day dimensionless matter density parameter.
             
         z_arr : array-like
-        Array of FRB source redshifts.
+            Array of FRB source redshifts.
 
         DM_obs_arr : array-like
-        Array of observed dispersion measures in pc cm^-3.
+            Array of observed dispersion measures in pc cm^-3.
         
         Returns
         -------

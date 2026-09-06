@@ -1,6 +1,7 @@
 import numpy as np
 from astropy.cosmology import FlatLambdaCDM
 from scipy import interpolate
+from scipy.spatial.distance import cdist
 
 from . import constants, FRBs_library
 
@@ -51,22 +52,22 @@ class FRB_Gal_correlation:
         ----------
 
         parents : numpy.ndarray
-        Array of shape (N_halo, 2) containing the x and y
-        coordinates of the parent halos.
+            Array of shape (N_halo, 2) containing the x and y
+            coordinates of the parent halos.
 
-        mean : float
-        Mean number of objects (e.g. FRBs, galaxies) generated around each parent halo.
+        mean : float 
+            Mean number of objects (e.g. FRBs, galaxies) generated around each parent halo.
 
         sigma : float
-        Standard deviation of the Gaussian spatial distribution
-        of objects around each parent halo. This determines the
-        characteristic size of each galaxy cluster.
+            Standard deviation of the Gaussian spatial distribution
+            of objects around each parent halo. This determines the
+            characteristic size of each galaxy cluster.
 
         Return
         ------
         numpy.ndarray
-        Array of shape (N_galaxies, 2) containing the x and y
-        coordinates of all generated objects. For this, a Poisson distribution is used.
+            Array of shape (N_galaxies, 2) containing the x and y
+            coordinates of all generated objects. For this, a Poisson distribution is used.
         """
 
         rng = np.random.default_rng(12345)
@@ -124,4 +125,31 @@ class FRB_Gal_correlation:
            C_ell[i] = np.trapezoid(integr, z)
     
         return ell, C_ell
+
+
+    def xi_LS(self, galaxies, frbs, random_galaxies, random_frbs, bins):
+
+        # DD = np.sqrt((galaxies[:, 0] - frbs[:, 0])**2 + (galaxies[:, 1] - frbs[:, 1])**2)
+
+        DD_dist = cdist(galaxies, frbs)
+        DR_dist = cdist(galaxies, random_frbs)
+        RD_dist = cdist(random_galaxies, frbs)
+        RR_dist = cdist(random_galaxies, random_frbs)
+
+        DD = np.histogram(DD_dist, bins=bins)[0]
+        DR = np.histogram(DR_dist, bins=bins)[0]
+        RD = np.histogram(RD_dist, bins=bins)[0]
+        RR = np.histogram(RR_dist, bins=bins)[0]
+
+        DD = DD / (len(galaxies) * len(frbs))
+
+        DR = DR / (len(galaxies) * len(random_frbs))
+
+        RD = RD / (len(random_galaxies) * len(frbs))
+
+        RR = RR / (len(random_galaxies) * len(random_frbs))
+        
+        xi = (DD - DR - RD + RR) / RR
+        
+        return xi
     
