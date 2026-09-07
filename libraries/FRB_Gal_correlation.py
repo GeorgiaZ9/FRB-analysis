@@ -142,11 +142,8 @@ class FRB_Gal_correlation:
         RR = np.histogram(RR_dist, bins=bins)[0]
 
         DD = DD / (len(galaxies) * len(frbs))
-
         DR = DR / (len(galaxies) * len(random_frbs))
-
         RD = RD / (len(random_galaxies) * len(frbs))
-
         RR = RR / (len(random_galaxies) * len(random_frbs))
         
         xi = (DD - DR - RD + RR) / RR
