@@ -14,7 +14,7 @@ class FRB_Gal_correlation:
     def n_z(self, z, a):
         return 0.5 * a**3 * z**2 * np.exp(-a * z)
 
-    def construct_halo(self, L, N_halo):
+    def construct_halo(self, L, N_halo, seed=12345):
         """
         Construct a halo as a uniform distribution of (x,y) points in a square box of length L.
         A fixed random seed is used for the generation of points.
@@ -35,7 +35,7 @@ class FRB_Gal_correlation:
             coordinates of the halo points.
         """
 
-        rng = np.random.default_rng(12345)
+        rng = np.random.default_rng(seed)
 
         parent_x = rng.uniform(0, L, N_halo)
         parent_y = rng.uniform(0, L, N_halo)
@@ -43,7 +43,7 @@ class FRB_Gal_correlation:
         parents = np.column_stack([parent_x, parent_y])
         return parents
 
-    def generate_populations(self, parents, mean, sigma):
+    def generate_populations(self, parents, mean, sigma, seed=12345):
 
         """
         Generate a population (e.g. FRB or galaxy population) in a set of parent halo positions.
@@ -70,7 +70,7 @@ class FRB_Gal_correlation:
             coordinates of all generated objects. For this, a Poisson distribution is used.
         """
 
-        rng = np.random.default_rng(12345)
+        rng = np.random.default_rng(seed)
 
         point_x = []
         point_y = []
