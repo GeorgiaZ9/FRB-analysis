@@ -47,12 +47,4 @@ python -m pip install "numpy>=2.0" scipy astropy matplotlib emcee corner tqdm ju
 jupyter lab
 ```
 
-## Running the analysis
-
-1. Launch JupyterLab from the `FRB-analysis` folder so local imports and paths such as `data/Pk.txt` resolve correctly.
-2. Open `FRB_emcee.ipynb` for the main simulation and inference workflow, or `FRB_G_correlation.ipynb` for the Gaussian-field exploration.
-3. Run cells in order from the top. Adjust sample sizes, model parameters, or random seeds in the relevant cells to explore different cases.
-4. Inspect the plots and inference results directly in the notebooks.
-
-The MCMC and repeated correlation calculations can take time. For an initial exploration, reduce the sampling steps or population sizes. Pairwise-distance calculations in the correlation estimator can also use substantial memory for large catalogues.
 
