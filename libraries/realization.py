@@ -84,6 +84,7 @@ class realization:
         return np.column_stack([point_x, point_y])
 
 
+    @staticmethod
     def power_law(k, n=-3):
         """
         Power-law spectrum.
@@ -102,6 +103,7 @@ class realization:
         return (k+1e-3)**n #offset to prevent division by zero for small k
 
     
+    @staticmethod
     def gen_2Dgaussian_field(N, Lx, Ly, pk):
         """
         Routine to generate a realisation of a Gaussian field for a given power spectrum.
