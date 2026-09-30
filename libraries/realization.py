@@ -126,8 +126,8 @@ class realization:
 
         field = np.zeros((N,N), dtype = complex)
 
-        dkx = (2.*np.pi)/Lx
-        dky = (2.*np.pi)/Ly
+        dkx = (2.*np.pi)/Lx # 2π/L
+        dky = (2.*np.pi)/Ly # 2π/L
 
         for ix in range(0, N):
             if ix <= N/2:
