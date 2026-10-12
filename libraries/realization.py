@@ -36,6 +36,57 @@ class realization:
         parents = np.column_stack([parent_x, parent_y])
         return parents
 
+    @staticmethod
+    def construct_halo_from_Pk(kspace_field, L, N_GRID, N_HALO, b_halo, method='Gaussian'):
+        """
+        Construct a halo distribution of (x, y) points in a square box of length L out of an input matter power spectrum.
+        
+        Parameters
+        ----------
+        L : float
+            Side length of the square region in which the halo is
+            constructed.
+        
+        N_halo : int
+            Number of points used to represent the halo.
+        
+        Returns
+        -------
+        numpy.ndarray
+            Array of shape (N_halo, 2) containing the x and y
+            coordinates of the halo points.
+        """
+
+        if method=='Gaussian':
+            config_field = (np.fft.ifft2(kspace_field) * kspace_field.size**0.5).real
+            delta_m = config_field - config_field.mean()
+            delta_m = 0.1 * delta_m / delta_m.std()
+
+        if method=='log-normal':
+
+            config_field = (np.fft.ifft2(kspace_field)*kspace_field.size**0.5)
+            delta_m = config_field - config_field.mean()
+            delta_m = 0.1 * delta_m / delta_m.std()
+
+            sigma2 = np.var(config_field)
+            delta_m = np.exp(delta_m - sigma2/2)
+
+        n_halo = N_HALO / N_GRID**2
+
+        lambda_h = np.maximum(1 + b_halo * delta_m, 0.0)
+        lambda_halo = n_halo * lambda_h
+        N_halo_grid = np.random.poisson(lambda_halo)
+
+        iy, ix = np.repeat(np.indices(N_halo_grid.shape).reshape(2, -1), N_halo_grid.ravel(), axis=1)
+
+        x_halo = (ix + np.random.random(len(ix))) * L / N_GRID
+        y_halo = (iy + np.random.random(len(iy))) * L / N_GRID
+
+        parents = np.column_stack([x_halo, y_halo])
+
+        return parents, delta_m
+
+
     def generate_populations(self, parents, mean, sigma, seed=12345):
 
         """
@@ -84,7 +135,7 @@ class realization:
         return np.column_stack([point_x, point_y])
 
 
-    @staticmethod
+    
     def power_law(k, n=-3):
         """
         Power-law spectrum.
@@ -164,4 +215,5 @@ class realization:
         field[0, 0] =0.0
 
         return field
+
         
