@@ -64,12 +64,12 @@ class realization:
 
         if method=='log-normal':
 
-            config_field = (np.fft.ifft2(kspace_field)*kspace_field.size**0.5)
+            config_field = (np.fft.ifft2(kspace_field)*kspace_field.size**0.5).real
             delta_m = config_field - config_field.mean()
             delta_m = 0.1 * delta_m / delta_m.std()
 
             sigma2 = np.var(config_field)
-            delta_m = np.exp(delta_m - sigma2/2)
+            delta_m = -1 + np.exp(delta_m - sigma2/2)
 
         n_halo = N_HALO / N_GRID**2
 
