@@ -60,7 +60,7 @@ class realization:
         if method=='Gaussian':
             config_field = (np.fft.ifft2(kspace_field) * kspace_field.size**0.5).real
             delta_m = config_field - config_field.mean()
-            delta_m = 0.1 * delta_m / delta_m.std()
+            delta_m = 0.1 * delta_m / delta_m.std() # make 0.1 variable
 
         if method=='log-normal':
 
