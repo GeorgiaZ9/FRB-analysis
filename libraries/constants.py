@@ -1,5 +1,5 @@
 from astropy.cosmology import Planck18
-from astropy.constants import c, G, m_p
+from astropy.constants import c, G, m_p, M_sun
 from astropy import units as u
 
 
@@ -25,3 +25,5 @@ chi_e = 0.88                 # value from paper
 G = G.cgs.value              # 6.674299999999999e-08 cm3 / (g s2)
 c = c.to('cm/s').value       # 2.99792458e10 cm/s 
 
+# Sun properties
+M_sun = M_sun.cgs.value
