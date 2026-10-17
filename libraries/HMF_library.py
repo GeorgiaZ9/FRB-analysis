@@ -51,26 +51,34 @@ class HMF_library:
         f_PS = np.sqrt(2 / np.pi) * nu * np.exp(-0.5 * nu**2)
 
         slope = np.abs(self.dsigma2_dM(k, Pk, M)) / (2 * sigma2)
-        return (rho_m / M) * f_PS * slope
+        return (rho_m / M) * f_PS * slope 
 
     
-    def F_minus_u(self, M, u):
-        return np.interp(self.dndM_PS(M) - u)
+    def F_minus_u(self, mass, u, M, cumulative):
+        return np.interp(mass, M, cumulative) - u
+
 
     def inverse_transform_Sample(self, k, Pk, M, N=100, seed=42):
+        """Generate N mock halo masses."""
 
         Mass_sample = []
+        rng = np.random.default_rng(seed)
 
-        dndM = self.dndM_PS(k, Pk, M, delta_c=1.686)  
+        dndM = self.dndM_PS(k, Pk, M)
+        cumulative = scp.cumulative_trapezoid(dndM, x=M, initial=0)
+        cumulative = cumulative / cumulative[-1]  # now a normalized CDF
 
-        # sample size = 100 FRBs
         for i in range(N):
-            u = np.random.uniform(0, 1)
+            u = rng.uniform(0, 1)
 
-            # solve F(z) - u = 0
-            Mass = opt.brentq(self.F_minus_u, 0, 10, args=(u, M))
+            mass = opt.brentq(
+                self.F_minus_u,
+                M[0], M[-1],
+                args=(u, M, cumulative)
+            )
 
-            Mass_sample.append(Mass)
+            Mass_sample.append(mass)
 
         return np.array(Mass_sample)
     
+# Populate delta m with halos generated from HMF and generate catalog with coords etc..
