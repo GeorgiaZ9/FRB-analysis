@@ -81,4 +81,6 @@ class HMF_library:
 
         return np.array(Mass_sample)
     
-# Populate delta m with halos generated from HMF and generate catalog with coords etc..
+    def bias_h(self, k, Pk, M, delta_c=1.686):
+
+        return 1 + (delta_c/self.sigma2_M(k, Pk, M)) - (1/delta_c)
