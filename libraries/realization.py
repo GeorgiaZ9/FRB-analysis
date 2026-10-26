@@ -37,7 +37,13 @@ class realization:
         return parents
 
     @staticmethod
-    def construct_halo_from_Pk(kspace_field, L, N_GRID, N_HALO, b_halo, method='Gaussian'):
+    def construct_halo_from_Pk(kspace_field, L, N_GRID, N_HALO, 
+        b_halo=2.0, sigma_delta=0.1,
+        method="Gaussian", bias="scalar",
+        M=np.geomspace(1e10, 1e16, 31),
+        n_mass_bins=60,
+        k=None, Pk=None, hmf=None,
+        ):
         """
         Construct a halo distribution of (x, y) points in a square box of length L out of an input matter power spectrum.
         
@@ -56,35 +62,81 @@ class realization:
             Array of shape (N_halo, 2) containing the x and y
             coordinates of the halo points.
         """
+        config_field = (np.fft.ifft2(kspace_field) * kspace_field.size**0.5).real
 
-        if method=='Gaussian':
-            config_field = (np.fft.ifft2(kspace_field) * kspace_field.size**0.5).real
-            delta_m = config_field - config_field.mean()
-            delta_m = 0.1 * delta_m / delta_m.std() # make 0.1 variable
+        if config_field.shape != (N_GRID, N_GRID):
+            raise ValueError("kspace_field must have shape (N_GRID, N_GRID).")
 
-        if method=='log-normal':
+        delta_m = config_field - config_field.mean()
+        std = delta_m.std()
 
-            config_field = (np.fft.ifft2(kspace_field)*kspace_field.size**0.5).real
-            delta_m = config_field - config_field.mean()
-            delta_m = 0.1 * delta_m / delta_m.std()
+        if std == 0:
+            raise ValueError("Cannot rescale a field with zero variance.")
 
-            sigma2 = np.var(config_field)
-            delta_m = -1 + np.exp(delta_m - sigma2/2)
+        delta_m = sigma_delta * delta_m / std
 
-        n_halo = N_HALO / N_GRID**2
+        if method == 'Gaussian':
+            pass
+        elif method == 'log-normal':
+            sigma2 = np.var(delta_m)
+            delta_m = np.exp(delta_m - sigma2 / 2) - 1
+        else:
+            raise ValueError("method must be 'Gaussian' or 'log-normal'.")
 
-        lambda_h = np.maximum(1 + b_halo * delta_m, 0.0)
-        lambda_halo = n_halo * lambda_h
-        N_halo_grid = np.random.poisson(lambda_halo)
 
-        iy, ix = np.repeat(np.indices(N_halo_grid.shape).reshape(2, -1), N_halo_grid.ravel(), axis=1)
+        if bias=='scalar':
+            if np.ndim(b_halo) != 0:
+                raise ValueError("Scalar mode requires a single b_halo.")
 
-        x_halo = (ix + np.random.random(len(ix))) * L / N_GRID
-        y_halo = (iy + np.random.random(len(iy))) * L / N_GRID
+            expected_counts = np.array([float(N_HALO)])
+            biases = np.array([float(b_halo)])
+            M_mid = None
+            
 
-        parents = np.column_stack([x_halo, y_halo])
+        elif bias=='mass-dependent':
+            M_mid = np.sqrt(M[:-1]*M[1:])
+            dM = np.diff(M)
 
-        return parents, delta_m
+            dn_bins = hmf.dndM_PS(k, Pk, M_mid)*dM
+            expected_counts = N_HALO*dn_bins/dn_bins.sum()
+
+            biases = hmf.bias_h(k, Pk, M_mid)
+
+        
+        parents_all = []
+        masses_all = []
+
+        for j, (N_j, b_j) in enumerate(zip(expected_counts, biases)):
+            n_halo = N_j / N_GRID**2
+
+            lambda_h = np.maximum(1 + b_j * delta_m, 0.0)
+            lambda_halo = n_halo * lambda_h
+
+            N_halo_grid = np.random.poisson(lambda_halo)
+
+            iy, ix = np.repeat(
+                np.indices(N_halo_grid.shape).reshape(2, -1),
+                N_halo_grid.ravel(),
+                axis=1,
+            )
+
+            x_halo = (ix + np.random.random(len(ix))) * L / N_GRID
+            y_halo = (iy + np.random.random(len(iy))) * L / N_GRID
+
+            parents_all.append(np.column_stack([x_halo, y_halo]))
+
+            if M_mid is not None:
+                masses_all.append(np.full(len(ix), M_mid[j]))
+
+        parents = np.concatenate(parents_all, axis=0)
+
+        halo_masses = (
+            np.concatenate(masses_all)
+            if M_mid is not None
+            else None
+        )
+
+        return parents, delta_m, halo_masses
 
 
     def generate_populations(self, parents, mean, sigma, seed=12345):
