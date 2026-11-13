@@ -1,4 +1,5 @@
 import numpy as np
+from scipy.integrate import simpson
 
 class realization:
 
@@ -68,12 +69,12 @@ class realization:
             raise ValueError("kspace_field must have shape (N_GRID, N_GRID).")
 
         delta_m = config_field - config_field.mean()
-        std = delta_m.std()
+        # std = delta_m.std()
 
-        if std == 0:
-            raise ValueError("Cannot rescale a field with zero variance.")
+        # if std == 0:
+        #     raise ValueError("Cannot rescale a field with zero variance.")
 
-        delta_m = sigma_delta * delta_m / std
+        # delta_m = sigma_delta * delta_m / std
 
         if method == 'Gaussian':
             pass
@@ -84,33 +85,10 @@ class realization:
             raise ValueError("method must be 'Gaussian' or 'log-normal'.")
 
 
-        if bias=='scalar':
-            if np.ndim(b_halo) != 0:
-                raise ValueError("Scalar mode requires a single b_halo.")
-
-            expected_counts = np.array([float(N_HALO)])
-            biases = np.array([float(b_halo)])
-            M_mid = None
-            
-
-        elif bias=='mass-dependent':
-            M_mid = np.sqrt(M[:-1]*M[1:])
-            dM = np.diff(M)
-
-            dn_bins = hmf.dndM_PS(k, Pk, M_mid)*dM
-            expected_counts = N_HALO*dn_bins/dn_bins.sum()
-
-            biases = hmf.bias_h(k, Pk, M_mid)
-
-        
-        parents_all = []
-        masses_all = []
-
-        for j, (N_j, b_j) in enumerate(zip(expected_counts, biases)):
-            n_halo = N_j / N_GRID**2
-
-            lambda_h = np.maximum(1 + b_j * delta_m, 0.0)
-            lambda_halo = n_halo * lambda_h
+        if bias == 'scalar':
+            # One bias for the whole halo population.
+            weights = np.maximum(1 + b_halo * delta_m, 0.0)
+            lambda_halo = N_HALO * weights / weights.sum()
 
             N_halo_grid = np.random.poisson(lambda_halo)
 
@@ -123,18 +101,58 @@ class realization:
             x_halo = (ix + np.random.random(len(ix))) * L / N_GRID
             y_halo = (iy + np.random.random(len(iy))) * L / N_GRID
 
-            parents_all.append(np.column_stack([x_halo, y_halo]))
+            parents = np.column_stack([x_halo, y_halo])
+            halo_masses = None
+            
 
-            if M_mid is not None:
+        elif bias == 'mass-dependent':
+            M_mid = np.sqrt(M[:-1] * M[1:])
+
+            # Total abundance over the entire mass range.
+            m_total = np.geomspace(M[0], M[-1], 4097)
+            A_total = simpson(hmf.dndM_PS(k, Pk, m_total), x=m_total)
+
+            parents_all = []
+            masses_all = []
+
+            for j in range(len(M_mid)):
+                
+                m = np.geomspace(M[j], M[j + 1], 65)
+                dndM = hmf.dndM_PS(k, Pk, m)
+
+                A_j = simpson(dndM, x=m)
+                b_j = simpson(dndM * hmf.bias_h(k, Pk, m), x=m) / A_j
+                N_j = N_HALO * A_j / A_total
+
+                # Generate halos from this mass bin.
+                # weights = np.maximum(1 + b_j * delta_m, 0.0)
+                # lambda_halo = N_j * weights / weights.sum()
+                # delta_m is the original, mean-zero Gaussian field.
+                # N_halo_grid = np.random.poisson(lambda_halo)
+                
+                log_weights = b_halo * delta_m
+
+                # Subtract a common constant to avoid numerical overflow.
+                weights = np.exp(log_weights - log_weights.max())
+
+                lambda_halo = N_HALO * weights / weights.sum()
+                N_halo_grid = np.random.poisson(lambda_halo)
+                
+
+                iy, ix = np.repeat(
+                    np.indices(N_halo_grid.shape).reshape(2, -1),
+                    N_halo_grid.ravel(),
+                    axis=1,
+                )
+
+                x_halo = (ix + np.random.random(len(ix))) * L / N_GRID
+                y_halo = (iy + np.random.random(len(iy))) * L / N_GRID
+
+                parents_all.append(np.column_stack([x_halo, y_halo]))
                 masses_all.append(np.full(len(ix), M_mid[j]))
 
-        parents = np.concatenate(parents_all, axis=0)
-
-        halo_masses = (
-            np.concatenate(masses_all)
-            if M_mid is not None
-            else None
-        )
+            parents = np.concatenate(parents_all, axis=0)
+            halo_masses = np.concatenate(masses_all)
 
         return parents, delta_m, halo_masses
 
