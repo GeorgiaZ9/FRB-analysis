@@ -87,9 +87,13 @@ class realization:
 
         if bias == 'scalar':
             # One bias for the whole halo population.
-            weights = np.maximum(1 + b_halo * delta_m, 0.0)
-            lambda_halo = N_HALO * weights / weights.sum()
+            # weights = np.maximum(1 + b_halo * delta_m, 0.0)
+            # lambda_halo = N_HALO * weights / weights.sum()
+            # N_halo_grid = np.random.poisson(lambda_halo)
 
+            log_w = b_halo * delta_m # delta_m must be gaussian!!!
+            weights = np.exp(log_w - log_w.max())     # log-normal, always > 0
+            lambda_halo = N_HALO * weights / weights.sum()
             N_halo_grid = np.random.poisson(lambda_halo)
 
             iy, ix = np.repeat(
@@ -130,12 +134,9 @@ class realization:
                 # delta_m is the original, mean-zero Gaussian field.
                 # N_halo_grid = np.random.poisson(lambda_halo)
                 
-                log_weights = b_halo * delta_m
-
-                # Subtract a common constant to avoid numerical overflow.
-                weights = np.exp(log_weights - log_weights.max())
-
-                lambda_halo = N_HALO * weights / weights.sum()
+                log_w = b_j * delta_m # delta_m must be Gaussian!!!!
+                weights = np.exp(log_w - log_w.max())
+                lambda_halo = N_j * weights / weights.sum()
                 N_halo_grid = np.random.poisson(lambda_halo)
                 
 
