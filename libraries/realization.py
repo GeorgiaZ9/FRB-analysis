@@ -40,7 +40,7 @@ class realization:
     @staticmethod
     def construct_halo_from_Pk(kspace_field, L, N_GRID, N_HALO, 
         b_halo=2.0, sigma_delta=0.1,
-        method="Gaussian", bias="scalar",
+        bias="scalar",
         M=np.geomspace(1e10, 1e16, 31),
         n_mass_bins=60,
         k=None, Pk=None, hmf=None,
@@ -76,15 +76,6 @@ class realization:
 
         # delta_m = sigma_delta * delta_m / std
 
-        if method == 'Gaussian':
-            pass
-        elif method == 'log-normal':
-            sigma2 = np.var(delta_m)
-            delta_m = np.exp(delta_m - sigma2 / 2) - 1
-        else:
-            raise ValueError("method must be 'Gaussian' or 'log-normal'.")
-
-
         if bias == 'scalar':
             # One bias for the whole halo population.
             # weights = np.maximum(1 + b_halo * delta_m, 0.0)
@@ -107,6 +98,7 @@ class realization:
 
             parents = np.column_stack([x_halo, y_halo])
             halo_masses = None
+            biases = None
             
 
         elif bias == 'mass-dependent':
@@ -119,13 +111,16 @@ class realization:
             parents_all = []
             masses_all = []
 
+            biases = []
             for j in range(len(M_mid)):
                 
                 m = np.geomspace(M[j], M[j + 1], 65)
                 dndM = hmf.dndM_PS(k, Pk, m)
 
                 A_j = simpson(dndM, x=m)
+
                 b_j = simpson(dndM * hmf.bias_h(k, Pk, m), x=m) / A_j
+                biases.append(b_j)
                 N_j = N_HALO * A_j / A_total
 
                 # Generate halos from this mass bin.
@@ -155,7 +150,7 @@ class realization:
             parents = np.concatenate(parents_all, axis=0)
             halo_masses = np.concatenate(masses_all)
 
-        return parents, delta_m, halo_masses
+        return parents, delta_m, biases, halo_masses
 
 
     def generate_populations(self, parents, mean, sigma, seed=12345):
