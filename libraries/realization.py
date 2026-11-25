@@ -103,7 +103,7 @@ class realization:
 
         elif bias == 'mass-dependent':
             M_mid = np.sqrt(M[:-1] * M[1:])
-
+            
             # Total abundance over the entire mass range.
             m_total = np.geomspace(M[0], M[-1], 4097)
             A_total = simpson(hmf.dndM_PS(k, Pk, m_total), x=m_total)
@@ -121,19 +121,13 @@ class realization:
 
                 b_j = simpson(dndM * hmf.bias_h(k, Pk, m), x=m) / A_j
                 biases.append(b_j)
-                N_j = N_HALO * A_j / A_total
 
-                # Generate halos from this mass bin.
-                # weights = np.maximum(1 + b_j * delta_m, 0.0)
-                # lambda_halo = N_j * weights / weights.sum()
-                # delta_m is the original, mean-zero Gaussian field.
-                # N_halo_grid = np.random.poisson(lambda_halo)
+                N_j = N_HALO * A_j / A_total
                 
                 log_w = b_j * delta_m # delta_m must be Gaussian!!!!
                 weights = np.exp(log_w - log_w.max())
                 lambda_halo = N_j * weights / weights.sum()
                 N_halo_grid = np.random.poisson(lambda_halo)
-                
 
                 iy, ix = np.repeat(
                     np.indices(N_halo_grid.shape).reshape(2, -1),
@@ -145,7 +139,11 @@ class realization:
                 y_halo = (iy + np.random.random(len(iy))) * L / N_GRID
 
                 parents_all.append(np.column_stack([x_halo, y_halo]))
-                masses_all.append(np.full(len(ix), M_mid[j]))
+                
+                sampled_masses = hmf.inverse_transform_Sample(k, Pk, m, N=len(ix), seed=np.random.randint(0, 2**31 - 1))
+                
+                masses_all.append(sampled_masses)
+                # masses_all.append(np.full(len(ix), M_mid[j]))
 
             parents = np.concatenate(parents_all, axis=0)
             halo_masses = np.concatenate(masses_all)
