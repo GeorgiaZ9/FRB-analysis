@@ -13,10 +13,10 @@ A notebook-based project for simulating fast radio bursts (FRBs) and exploring t
 
 | File | Purpose |
 | --- | --- |
-| `FRB_inference.ipynb` | Mock FRB redshifts and DMs, cosmological inference, and halo-mass-function sampling. |
-| `FRB_G_uniform_halos.ipynb` | Correlation experiments with uniformly distributed halo centres. |
-| `FRB_G_GRF_based_halos.ipynb` | Gaussian matter-field simulations with log-normal halo intensity from `data/Pk.txt`, using one constant halo bias. |
-| `FRB_G_bias_dependence.ipynb` | Gaussian matter-field simulations with log-normal halo intensity from `data/Pk.txt`, using mass-dependent halo bias. |
+| `notebooks/FRB_inference.ipynb` | Mock FRB redshifts and DMs, cosmological inference, and halo-mass-function sampling. |
+| `notebooks/FRB_G_uniform_halos.ipynb` | Correlation experiments with uniformly distributed halo centres. |
+| `notebooks/FRB_G_const_bias.ipynb` | Gaussian matter-field simulations with log-normal halo intensity from `data/Pk.txt`, using one constant halo bias. |
+| `notebooks/FRB_G_Mass_dependent_bias.ipynb` | Gaussian matter-field simulations with log-normal halo intensity from `data/Pk.txt`, using mass-dependent halo bias. |
 | `libraries/constants.py` | Physical constants, unit conversions, and reference cosmological parameters based on Astropy's Planck18 cosmology. |
 | `libraries/FRBs_library.py` | Redshift sampling, DM models, likelihoods, priors, and posterior evaluation. |
 | `libraries/FRB_Gal_correlation.py` | Angular power-spectrum calculation and a Landy–Szalay cross-correlation estimator. |
@@ -27,7 +27,7 @@ A notebook-based project for simulating fast radio bursts (FRBs) and exploring t
 
 Both power-spectrum notebooks follow the same order: imports and input spectrum, parameters and random catalogues, and a Gaussian matter-field simulation with log-normal halo intensity. Each simulation includes the spatial map, cross-correlations, and the halo correlation ratio. Variables ending in `_G` hold the Gaussian-field results.
 
-Run each notebook from the project folder, from top to bottom. Change the parameter cell to configure the simulation. These notebooks retain the current 2D toy construction; projecting the 3D matter spectrum to a calibrated angular spectrum is a separate modelling step.
+Run the main notebooks with `notebooks/` as the working directory, from top to bottom. Their imports and data paths use `..` to access the project folder. Change the parameter cell to configure the simulation. These notebooks retain the current 2D toy construction; projecting the 3D matter spectrum to a calibrated angular spectrum is a separate modelling step.
 
 ## Setup
 

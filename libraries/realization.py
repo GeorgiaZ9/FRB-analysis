@@ -1,9 +1,40 @@
 import numpy as np
 from scipy.integrate import simpson
+from scipy import interpolate
 
 class realization:
 
     """Generate mock populations and Gaussian random-field realizations."""
+
+    @staticmethod
+    def make_pk_interpolator(k, Pk):
+        """Build a log-log interpolator from a tabulated power spectrum.
+
+        The returned callable accepts scalars or arrays. Non-positive query
+        wavenumbers return zero; positive values outside the table retain the
+        notebooks' log-log linear extrapolation. Build it once per spectrum.
+        """
+        k = np.asarray(k, dtype=float)
+        Pk = np.asarray(Pk, dtype=float)
+        if k.ndim != 1 or Pk.shape != k.shape or k.size < 2:
+            raise ValueError("k and Pk must be matching 1D arrays with at least two points.")
+        if not (np.all(np.isfinite(k)) and np.all(np.isfinite(Pk))):
+            raise ValueError("k and Pk must contain only finite values.")
+        if np.any(k <= 0) or np.any(Pk <= 0) or np.any(np.diff(k) <= 0):
+            raise ValueError("k must be positive and strictly increasing; Pk must be positive.")
+
+        log_pk_int = interpolate.interp1d(
+            np.log10(k), np.log10(Pk), kind="linear", fill_value="extrapolate"
+        )
+
+        def pk_int(kval):
+            kval = np.asarray(kval, dtype=float)
+            positive = kval > 0
+            power = np.zeros_like(kval)
+            power[positive] = 10.0 ** log_pk_int(np.log10(kval[positive]))
+            return power.item() if power.ndim == 0 else power
+
+        return pk_int
         
     def n_z(self, z, a):
         return 0.5 * a**3 * z**2 * np.exp(-a * z)
@@ -140,10 +171,10 @@ class realization:
 
                 parents_all.append(np.column_stack([x_halo, y_halo]))
                 
-                sampled_masses = hmf.inverse_transform_Sample(k, Pk, m, N=len(ix), seed=np.random.randint(0, 2**31 - 1))
+                # sampled_masses = hmf.inverse_transform_Sample(k, Pk, m, N=len(ix), seed=np.random.randint(0, 2**31 - 1))
                 
-                masses_all.append(sampled_masses)
-                # masses_all.append(np.full(len(ix), M_mid[j]))
+                # masses_all.append(sampled_masses)
+                masses_all.append(np.full(len(ix), M_mid[j]))
 
             parents = np.concatenate(parents_all, axis=0)
             halo_masses = np.concatenate(masses_all)
@@ -200,6 +231,7 @@ class realization:
 
 
     
+    @staticmethod
     def power_law(k, n=-3):
         """
         Power-law spectrum.
@@ -220,64 +252,24 @@ class realization:
     
     @staticmethod
     def gen_2Dgaussian_field(N, Lx, Ly, pk):
+        """Return Hermitian Fourier coefficients with discrete mean power pk(k).
+
+        pk must accept an array of wavenumbers. The zero mode is fixed to zero.
         """
-        Routine to generate a realisation of a Gaussian field for a given power spectrum.
-        
-        Parameters
-        ------
-        N : int
-            number of points for the grid
-        Lx : float 
-            size of the box in x direction
-        Ly : float
-            size of the box in y direction
-        pk : callable
-            function that provides the power spectrum p(k). Must return a scalar.
-        
-        Returns
-        ------
-        field : NxN array with the values of the Gaussian field delta(k) in Fourier space
-        """
+        # Wavenumber of each Fourier mode generated from https://numpy.org/doc/2.5/reference/generated/numpy.fft.fftfreq.html
+        kx = 2 * np.pi * np.fft.fftfreq(N, d=Lx / N)
+        ky = 2 * np.pi * np.fft.fftfreq(N, d=Ly / N)
+        k = np.sqrt(kx[:, None]**2 + ky[None, :]**2)
 
-        field = np.zeros((N,N), dtype = complex)
+        # Leave the zero mode at zero so the resulting map has mean zero.
+        amplitude = np.zeros_like(k)
+        nonzero = k > 0
+        amplitude[nonzero] = np.sqrt(pk(k[nonzero]))
 
-        dkx = (2.*np.pi)/Lx # 2π/L
-        dky = (2.*np.pi)/Ly # 2π/L
 
-        for ix in range(0, N):
-            if ix <= N/2:
-                kx = ix*dkx
-            else:
-                kx = (ix-N)*dkx
-        
-            for iy in range(0, N):
-                if iy <= N/2:
-                    ky = iy*dky
-                else:
-                    ky = (iy-N)*dky
-                # absolute value of the k vector
-                kval = (kx**2 + ky**2)**0.5
-            
-                # draw amplitude of each k mode from a zero-mean normal distribution with width given by pk
-                field[ix, iy] = np.random.normal(0.,(pk(kval))**0.5) + np.random.normal(0.,(pk(kval))**0.5)*1j
-                
-        # Now ensure Hermitian symmetry: \delta(-k) = \delta^*(k)
-        # Note that \delta_n = \delta_{n+N} and therefore we have to set \delta(2dk,-dk) = \delta^*(2dk,dk)
-        for ix in range(int(N/2+1), N):
-        
-            jx = N-ix
-        
-            field[ix, 0] = field[jx, 0].real - field[jx, 0].imag*1j
-            field[0, ix] = field[0, jx].real - field[0, jx].imag*1j
-
-            for iy in range(1, N):
-            
-                jy = N-iy
-            
-                field[ix, iy] = field[jx, jy].real - field[jx, jy].imag*1j
-
-        field[0, 0] =0.0
-
+        # Real noise gives Hermitian Fourier coefficients; the real, even
+        # amplitude preserves their symmetry.
+        noise = np.random.standard_normal((N, N))
+        field = np.fft.fft2(noise, norm="ortho") * amplitude
         return field
-
         

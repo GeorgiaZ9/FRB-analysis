@@ -1,0 +1,18 @@
+# Simulation box and resolution
+L: 10.0
+N_HALO: 600
+N_GRID: 600
+
+# Populations
+MEAN_GALAXIES: 20
+MEAN_FRBS: 5
+SIGMA_CLUSTER: 0.12
+
+# Random catalogue
+N_RANDOM: 10000
+
+# Random seeds
+SEED_FIELD: 1234
+SEED_GALAXIES: 12345
+SEED_FRBS: 6789
+SEED_RANDOM: 10000
