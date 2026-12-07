@@ -1,6 +1,7 @@
 import numpy as np
 from scipy.integrate import simpson
 from scipy import interpolate
+from scipy.signal import correlate
 
 class realization:
 

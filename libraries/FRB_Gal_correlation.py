@@ -49,7 +49,7 @@ class FRB_Gal_correlation:
         return ell, C_ell
 
 
-    def xi_LS(self, galaxies, frbs, random_galaxies, random_frbs, bins):
+    def xi_LS(self, galaxies, frbs, random_galaxies, random_frbs, bins, auto=False):
 
         # DD = np.sqrt((galaxies[:, 0] - frbs[:, 0])**2 + (galaxies[:, 1] - frbs[:, 1])**2)
 
@@ -57,16 +57,20 @@ class FRB_Gal_correlation:
         DR_dist = cdist(galaxies, random_frbs)
         RD_dist = cdist(random_galaxies, frbs)
         RR_dist = cdist(random_galaxies, random_frbs)
+        
+        if auto:
+            np.fill_diagonal(DD_dist, np.inf)
+            np.fill_diagonal(RR_dist, np.inf)
 
         DD = np.histogram(DD_dist, bins=bins)[0]
         DR = np.histogram(DR_dist, bins=bins)[0]
         RD = np.histogram(RD_dist, bins=bins)[0]
         RR = np.histogram(RR_dist, bins=bins)[0]
 
-        DD = DD / (len(galaxies) * len(frbs))
+        DD = DD / (len(galaxies) * (len(frbs) - int(auto)))
         DR = DR / (len(galaxies) * len(random_frbs))
         RD = RD / (len(random_galaxies) * len(frbs))
-        RR = RR / (len(random_galaxies) * len(random_frbs))
+        RR = RR / (len(random_galaxies) * (len(random_frbs) - int(auto)))
         
         xi = (DD - DR - RD + RR) / RR
         
