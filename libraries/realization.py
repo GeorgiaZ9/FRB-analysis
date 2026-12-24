@@ -273,4 +273,4 @@ class realization:
         noise = np.random.standard_normal((N, N))
         field = np.fft.fft2(noise, norm="ortho") * amplitude
         return field
-        
+    

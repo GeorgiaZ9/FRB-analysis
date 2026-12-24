@@ -1,6 +1,6 @@
 # FRB-analysis
 
-A notebook-based project for simulating fast radio bursts (FRBs) and exploring their use in cosmology. It generates mock FRB samples, models their dispersion measures (DM), infers cosmological parameters, and investigates correlations between FRBs and galaxies.
+A notebook-based project for simulating fast radio bursts (FRBs) and exploring their use in cosmology. This is a 2 dimensional toy model, which has served as a proof of concept for understanding halo bias, sampling, correlation functions and the reconstruction of clustering statistics. It generates mock FRB samples, models their dispersion measures (DM), infers cosmological parameters, and investigates correlations between FRBs and galaxies.
 
 ## Project description
 

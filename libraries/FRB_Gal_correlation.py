@@ -75,3 +75,33 @@ class FRB_Gal_correlation:
         xi = (DD - DR - RD + RR) / RR
         
         return xi
+
+    def xi_mm(self, delta_m, r, bins, L, N_GRID, two_D=False):
+
+        a = L / N_GRID # size of 1 pixel
+        r_max = r[-1] # maximum separation
+        n_rings = len(bins) - 1
+        dr = np.diff(bins) # width of each of the 80 separation bins
+        # N_b = 2*np.pi *r *dr / a**2 #expected number of pixels in each ring
+
+        xi_mm   = np.zeros(n_rings)
+        counts  = np.zeros(n_rings, dtype=int)
+        bias = np.zeros(n_rings)
+
+        F_m = np.fft.fft2(delta_m - delta_m.mean()) # Basically the power spectrum
+        xi_mm_2D = np.fft.ifft2(np.abs(F_m)**2).real / delta_m.size # Inverse fourier to calculate the autocorrelation xi_mm in 2D.
+
+        lag = np.fft.fftfreq(N_GRID, d=1.0/N_GRID)      # 0, 1, ..., N/2-1, -N/2, ..., -1  (in pixels)
+        dist = a * np.sqrt(lag[:, None]**2 + lag[None, :]**2)   # same shape as xi_mm_2D, in bins units
+
+        # We have to project the 2D into 1D by averaging over the radial distance r = sqrt(x^2 + y^2) of the cells i and j.
+        for b in range(n_rings):
+            in_ring   = (dist >= bins[b]) & (dist < bins[b+1]) & (dist > 0)
+            counts[b] = in_ring.sum()
+            xi_mm[b]  = xi_mm_2D[in_ring].mean() if counts[b] > 0 else np.nan
+        
+        if two_D:
+            return xi_mm, xi_mm_2D, F_m
+        return xi_mm, F_m
+
+
